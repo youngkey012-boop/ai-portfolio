@@ -161,8 +161,11 @@ main{padding:28px 0 80px}
 .more.dl{display:inline-flex;align-items:center;justify-content:center;width:44px;padding:0;text-decoration:none}
 .dl-wide{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 .dl-wide[hidden]{display:none}
-.more.adm{display:inline-flex;align-items:center;gap:5px;text-decoration:none;background:#1d2330;color:#fff;border-color:#1d2330}
-.more.adm:hover{background:var(--c);border-color:var(--c);color:#fff}
+.admrow{display:flex;gap:6px;margin-top:8px}
+.admrow .adm,.dadm .adm{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:34px;border-radius:9px;text-decoration:none;font-size:13px;font-weight:700;background:#1d2330;color:#fff}
+.admrow .adm:hover{background:var(--c)}
+.dadm{display:flex;gap:6px}
+.dadm:empty{display:none}
 .card.has-more .thumb,.card.has-more h3{cursor:pointer}
 
 /* ---------- 자세히 보기 ---------- */
@@ -246,9 +249,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     <div class="tags" id="dTags"></div>
     <p class="dlead" id="dLead"></p>
     <div class="dtext" id="dText"></div>
+    <div class="dadm" id="dAdm"></div>
     <div class="dfoot">
       <a class="open" id="dOpen" target="_blank" rel="noopener">열기</a>
-      <a class="btn-ghost dl-wide" id="dAdm" target="_blank" rel="noopener" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg>관리</a>
       <a class="btn-ghost dl-wide" id="dDl" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>내려받기</a>
       <button class="btn-ghost" id="dClose" type="button">닫기</button>
     </div>
@@ -265,7 +268,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <script>
 /* 시트를 불러오지 못할 때 보여 줄 기본 목록 */
 const FALLBACK = [
-  ["제목","분류","한줄소개","주소","아이콘","만든도구","형태","대상","대표이미지주소","공개","자세한설명","내려받기","관리주소"],
+  ["제목","분류","한줄소개","주소","아이콘","만든도구","형태","대상","대표이미지주소","공개","자세한설명","내려받기","관리주소","코드주소"],
   ["Happy Digital Laundry 실시간 쓰기 수행평가","평가","학생이 실시간으로 영어 글을 쓰고 제출하는 쓰기 수행평가 웹앱","","🧺","","웹앱","","","예",""],
   ["수행평가 나이스 시트 채움 웹앱","업무","수행평가 결과를 나이스 입력용 시트에 채워 넣는 웹앱","","📋","","웹앱","","","예",""],
   ["이름 지우개 웹 앱","업무","자료 속 학생 이름을 지워 주는 웹앱","","🧽","","웹앱","","","예",""],
@@ -330,7 +333,8 @@ function toItems(rows){
       kind:get(r,"형태"), who:get(r,"대상"), img:get(r,"대표이미지주소"),
       more:get(r,"자세한설명"),
       dl:get(r,"내려받기")==="예",
-      admin:get(r,"관리주소")
+      admin:get(r,"관리주소"),
+      code:get(r,"코드주소")
     }));
 }
 
@@ -343,6 +347,7 @@ const DLICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stro
 /* 관리 모드(?admin)에서만 보이는 관리용 링크 */
 const ADMIN = new URLSearchParams(location.search).has("admin") || location.hash==="#admin";
 const SHEETICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg>`;
+const CODEICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg>`;
 const ARROW = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17 17 7M8 7h9v9"/></svg>`;
 
 let ITEMS = [], SHOWN = [], state = {cat:"전체", q:"", tool:"전체", kind:"전체"};
@@ -372,7 +377,11 @@ function render(){
       : `<span class="open wait">링크 준비 중</span>`;
     const d = dlUrl(it);
     const dl = d ? `<a class="more dl" href="${esc(d)}" download="${esc(dlName(it))}" title="파일 내려받기" aria-label="파일 내려받기">${DLICON}</a>` : "";
-    const adm = (ADMIN && safeUrl(it.admin)) ? `<a class="more adm" href="${esc(safeUrl(it.admin))}" target="_blank" rel="noopener" title="관리용 시트 열기">${SHEETICON}관리</a>` : "";
+    const admLinks = ADMIN ? [
+      safeUrl(it.admin) ? `<a class="adm" href="${esc(safeUrl(it.admin))}" target="_blank" rel="noopener" title="관리 화면 열기">${SHEETICON}관리</a>` : "",
+      safeUrl(it.code) ? `<a class="adm" href="${esc(safeUrl(it.code))}" target="_blank" rel="noopener" title="코드·연결 시트 열기">${CODEICON}코드</a>` : ""
+    ].join("") : "";
+    const adm = admLinks ? `<div class="admrow">${admLinks}</div>` : "";
     const more = it.more ? `<button class="more" type="button" data-i="${i}">자세히</button>` : "";
     return `<article class="card${it.more?" has-more":""}" data-i="${i}" style="--c:${s.c};--c-soft:${s.soft};animation-delay:${Math.min(i,12)*35}ms">
       <div class="thumb"><span class="cat">${esc(it.cat)}</span>${visual}</div>
@@ -380,7 +389,7 @@ function render(){
         <h3>${esc(it.title)}</h3>
         ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
         ${tags ? `<div class="tags">${tags}</div>` : ""}
-        <div class="foot"><div class="btns">${btn}${dl}${adm}${more}</div></div>
+        <div class="foot"><div class="btns">${btn}${dl}${more}</div>${adm}</div>
       </div>
     </article>`;
   }).join("");
@@ -400,8 +409,11 @@ function openDetail(it){
   else { a.removeAttribute("href"); a.className = "open wait"; a.textContent = "링크 준비 중"; }
   const dd = document.getElementById("dDl"), du = dlUrl(it);
   dd.hidden = !du; if (du){ dd.href = du; dd.setAttribute("download", dlName(it)); }
-  const da = document.getElementById("dAdm"), au = ADMIN ? safeUrl(it.admin) : "";
-  da.hidden = !au; if (au) da.href = au;
+  const da = document.getElementById("dAdm");
+  da.innerHTML = ADMIN ? [
+    safeUrl(it.admin) ? `<a class="adm" href="${esc(safeUrl(it.admin))}" target="_blank" rel="noopener">${SHEETICON}관리 화면</a>` : "",
+    safeUrl(it.code) ? `<a class="adm" href="${esc(safeUrl(it.code))}" target="_blank" rel="noopener">${CODEICON}코드·연결 시트</a>` : ""
+  ].join("") : "";
   dlg.showModal();
 }
 
