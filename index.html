@@ -158,6 +158,9 @@ main{padding:28px 0 80px}
   background:var(--paper);font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer
 }
 .more:hover{border-color:var(--c);color:var(--c)}
+.more.dl{display:inline-flex;align-items:center;justify-content:center;width:44px;padding:0;text-decoration:none}
+.dl-wide{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.dl-wide[hidden]{display:none}
 .card.has-more .thumb,.card.has-more h3{cursor:pointer}
 
 /* ---------- 자세히 보기 ---------- */
@@ -243,6 +246,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     <div class="dtext" id="dText"></div>
     <div class="dfoot">
       <a class="open" id="dOpen" target="_blank" rel="noopener">열기</a>
+      <a class="btn-ghost dl-wide" id="dDl" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>내려받기</a>
       <button class="btn-ghost" id="dClose" type="button">닫기</button>
     </div>
   </div>
@@ -251,14 +255,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <footer>
   <div class="wrap">
     <span id="footTitle"></span>
-    <span>'열기'를 누르면 새 창에서 열리고, '자세히'를 누르면 작업 과정을 볼 수 있습니다.</span>
+    <span>'열기'는 새 창에서 열기, 화살표 버튼은 파일 내려받기, '자세히'는 작업 과정 보기입니다.</span>
   </div>
 </footer>
 
 <script>
 /* 시트를 불러오지 못할 때 보여 줄 기본 목록 */
 const FALLBACK = [
-  ["제목","분류","한줄소개","주소","아이콘","만든도구","형태","대상","대표이미지주소","공개","자세한설명"],
+  ["제목","분류","한줄소개","주소","아이콘","만든도구","형태","대상","대표이미지주소","공개","자세한설명","내려받기"],
   ["Happy Digital Laundry 실시간 쓰기 수행평가","평가","학생이 실시간으로 영어 글을 쓰고 제출하는 쓰기 수행평가 웹앱","","🧺","","웹앱","","","예",""],
   ["수행평가 나이스 시트 채움 웹앱","업무","수행평가 결과를 나이스 입력용 시트에 채워 넣는 웹앱","","📋","","웹앱","","","예",""],
   ["이름 지우개 웹 앱","업무","자료 속 학생 이름을 지워 주는 웹앱","","🧽","","웹앱","","","예",""],
@@ -267,7 +271,7 @@ const FALLBACK = [
   ["학급 좌석 배치 및 모둠 구성 웹 앱","학급운영","자리 배치와 모둠 편성을 도와주는 웹앱","","🪑","","웹앱","","","예",""],
   ["문법 던전","수업","시험 범위 문법을 게임으로 복습하는 교실용 태블릿 게임","","🗡️","클로드","게임","중학생","","예",""],
   ["전남광주 서논술형 문항검토 웹 리포트","평가","서논술형 평가 문항 검토 결과를 정리한 웹 리포트","","🔍","클로드","웹 리포트","","","예",""],
-  ["Number the Stars Ch 1 ~ 5 방탈출 게임","수업","「Number the Stars」 1~5장 내용으로 푸는 방탈출 게임","","⭐","","게임","","","예",""]
+  ["Number the Stars Ch 1 ~ 5 방탈출 게임","수업","「Number the Stars」 1~5장 내용으로 푸는 방탈출 게임","apps/number-the-stars.html","⭐","클로드","게임","","","예","","예"]
 ];
 
 const CAT_ORDER = ["수업","평가","학급운영","업무","자기계발","일상"];
@@ -321,12 +325,17 @@ function toItems(rows){
       title:get(r,"제목"), cat:get(r,"분류")||"기타", desc:get(r,"한줄소개"),
       url:get(r,"주소"), ico:get(r,"아이콘"), tool:get(r,"만든도구"),
       kind:get(r,"형태"), who:get(r,"대상"), img:get(r,"대표이미지주소"),
-      more:get(r,"자세한설명")
+      more:get(r,"자세한설명"),
+      dl:get(r,"내려받기")==="예"
     }));
 }
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl = u => /^\s*(javascript|data):/i.test(u||"") ? "" : (u||"");
+/* 내려받기: 사이트에 올린 html 파일(apps/…)이고 시트에 '예'라고 적은 작품만 */
+function dlUrl(it){ const u=safeUrl(it.url); return (it.dl && u && !/^[a-z]+:/i.test(u) && /\.html?$/i.test(u)) ? u : ""; }
+function dlName(it){ return (it.title.replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim() || "작품") + ".html"; }
+const DLICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>`;
 const ARROW = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17 17 7M8 7h9v9"/></svg>`;
 
 let ITEMS = [], SHOWN = [], state = {cat:"전체", q:"", tool:"전체", kind:"전체"};
@@ -354,6 +363,8 @@ function render(){
     const btn = url
       ? `<a class="open" href="${esc(url)}" target="_blank" rel="noopener">열기 ${ARROW}</a>`
       : `<span class="open wait">링크 준비 중</span>`;
+    const d = dlUrl(it);
+    const dl = d ? `<a class="more dl" href="${esc(d)}" download="${esc(dlName(it))}" title="파일 내려받기" aria-label="파일 내려받기">${DLICON}</a>` : "";
     const more = it.more ? `<button class="more" type="button" data-i="${i}">자세히</button>` : "";
     return `<article class="card${it.more?" has-more":""}" data-i="${i}" style="--c:${s.c};--c-soft:${s.soft};animation-delay:${Math.min(i,12)*35}ms">
       <div class="thumb"><span class="cat">${esc(it.cat)}</span>${visual}</div>
@@ -361,7 +372,7 @@ function render(){
         <h3>${esc(it.title)}</h3>
         ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
         ${tags ? `<div class="tags">${tags}</div>` : ""}
-        <div class="foot"><div class="btns">${btn}${more}</div></div>
+        <div class="foot"><div class="btns">${btn}${dl}${more}</div></div>
       </div>
     </article>`;
   }).join("");
@@ -379,6 +390,8 @@ function openDetail(it){
   const a = document.getElementById("dOpen"), url = safeUrl(it.url);
   if (url){ a.href = url; a.className = "open"; a.innerHTML = "열기 " + ARROW; }
   else { a.removeAttribute("href"); a.className = "open wait"; a.textContent = "링크 준비 중"; }
+  const dd = document.getElementById("dDl"), du = dlUrl(it);
+  dd.hidden = !du; if (du){ dd.href = du; dd.setAttribute("download", dlName(it)); }
   dlg.showModal();
 }
 
@@ -447,7 +460,7 @@ if (new URLSearchParams(location.search).has("admin") || location.hash==="#admin
 
 document.getElementById("q").addEventListener("input", e => { state.q = e.target.value.trim(); render(); });
 document.getElementById("grid").addEventListener("click", e => {
-  if (e.target.closest("a.open")) return;
+  if (e.target.closest("a")) return;
   const card = e.target.closest(".card.has-more");
   if (!card) return;
   if (e.target.closest(".more") || e.target.closest(".thumb") || e.target.closest("h3")) openDetail(SHOWN[+card.dataset.i]);
