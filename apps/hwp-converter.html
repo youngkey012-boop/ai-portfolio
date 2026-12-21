@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>한글 ↔ PDF·워드 변환기</title>
+<style>
+/* 디자인: mastercard 카드 — 바탕 #f3f0ee · 글자 #141413 · 강조 #eb001b · 구분선 #dddddd */
+:root{--bg:#f3f0ee;--ink:#141413;--ac:#eb001b;--line:#dddddd;--on:#ffffff;
+  --sub:rgba(20,20,19,.66);--soft:rgba(20,20,19,.05);--acsoft:rgba(235,0,27,.08)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",sans-serif;word-break:keep-all}
+.wrap{max-width:960px;margin:0 auto;padding:36px 20px 64px}
+h1{font-size:40px;line-height:1.1;font-weight:700;margin:0 0 10px;letter-spacing:-.01em}
+.lead{margin:0 0 14px;color:var(--sub)}
+.eng{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--sub)}
+.eng i{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.eng.ok i{background:var(--ink)}.eng.err i{background:var(--ac);border-color:var(--ac)}
+.label{display:flex;align-items:center;gap:12px;margin:30px 0 12px}
+.label span{background:var(--ac);color:var(--on);border-radius:999px;padding:4px 14px;font-size:13px;font-weight:700;white-space:nowrap}
+.label b{font-size:17px;white-space:nowrap}
+.label i{flex:1;height:1px;background:var(--line)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tab{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:12px 10px;min-height:48px;font-weight:700;font-size:15px}
+.tab:hover{border-color:var(--ink)}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note .pill{flex:none;margin-top:2px}
+.note{display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 2px;margin-top:14px;font-size:15px}
+.pill{display:inline-block;border:1px solid var(--ink);border-radius:999px;padding:1px 10px;font-size:12.5px;font-weight:700;white-space:nowrap;line-height:1.7}
+.pill.ac{background:var(--ac);border-color:var(--ac);color:var(--on)}
+.pill.ink{background:var(--ink);color:var(--bg)}
+#drop{border:1.5px dashed var(--ink);border-radius:28px;padding:34px 20px;text-align:center;cursor:pointer;background:var(--bg)}
+#drop:hover,#drop.over,#drop:focus-visible{background:var(--acsoft);border-color:var(--ac);outline:none}
+#drop b{display:block;font-size:20px;margin-bottom:4px}
+#drop span{color:var(--sub);font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;font-size:15px}
+.opts label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:40px}
+select{font:inherit;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink)}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(--ink)}
+.opt-none{color:var(--sub);font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+button.b{font:inherit;font-weight:700;border-radius:999px;padding:11px 20px;min-height:46px;cursor:pointer;border:1px solid var(--ink)}
+.b.pri{background:var(--ink);color:var(--bg)}
+.b.sec{background:var(--bg);color:var(--ink)}
+.b.ghost{background:var(--bg);color:var(--sub);border-color:var(--line)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,.tab:focus-visible,select:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.sum{font-size:14px;color:var(--sub);margin:4px 2px 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#list{border-top:1px solid var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 170px auto;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}
+.name{font-weight:700;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--sub)}
+.prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;background:var(--ac);transition:width .2s}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts button{font:inherit;font-size:14px;font-weight:700;border-radius:999px;padding:7px 14px;min-height:38px;cursor:pointer}
+.empty{padding:26px 2px;color:var(--sub);border-bottom:1px solid var(--line)}
+details{margin-top:34px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 2px}
+summary{font-weight:700;cursor:pointer}
+details li{margin:4px 0;font-size:15px}
+#pv{display:none;position:fixed;inset:0;background:rgba(20,20,19,.82);z-index:9;overflow:auto;padding:20px}
+#pv .in{max-width:880px;margin:0 auto}
+#pv .top{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--bg);padding:6px 0 12px;background:rgba(20,20,19,.9);z-index:2}
+#pv canvas{display:block;width:100%;height:auto;background:#fff;margin:0 auto 14px}
+#pvb .docx-wrapper{background:transparent!important;padding:0!important}
+#pvb .docx-wrapper>section.docx{margin:0 auto 14px!important;box-shadow:none!important;width:100%!important;max-width:100%}
+#pvb p.msg{color:var(--bg)}
+@media(max-width:700px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:minmax(0,1fr)}h1{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>한글 ↔ PDF·워드 변환기</h1>
+  <p class="lead">한글(HWP·HWPX)과 PDF·워드(DOCX)를 서로 바꿉니다. 여러 파일을 한꺼번에 넣을 수 있고, 파일은 이 컴퓨터 안에서만 처리됩니다.</p>
+  <div class="eng" id="eng"><i></i><span id="engt">변환 엔진을 불러오는 중… (처음 한 번은 1분 정도 걸릴 수 있어요)</span></div>
+
+  <div class="label"><span>1단계</span><b>변환 방향 고르기</b><i></i></div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-m="hp">한글 → PDF</button>
+    <button class="tab" role="tab" data-m="hw">한글 → 워드</button>
+    <button class="tab" role="tab" data-m="ph">PDF → 한글</button>
+    <button class="tab" role="tab" data-m="wh">워드 → 한글</button>
+  </div>
+  <div class="note"><span class="pill">품질 안내</span><span id="note"></span></div>
+
+  <div class="label"><span>2단계</span><b>파일 넣기</b><i></i></div>
+  <div id="drop" tabindex="0" role="button"><b id="dropT"></b><span id="dropS"></span></div>
+  <input type="file" id="pick" multiple hidden>
+
+  <div class="label"><span>3단계</span><b>설정</b><i></i></div>
+  <div class="opts" id="opts"></div>
+
+  <div class="label"><span>4단계</span><b>변환하고 저장하기</b><i></i></div>
+  <div class="bar">
+    <button class="b pri" id="go">모두 변환하기</button>
+    <button class="b sec" id="zip">한꺼번에 저장 (ZIP)</button>
+    <button class="b ghost" id="clr">목록 비우기</button>
+  </div>
+  <div class="sum" id="sum"></div>
+  <div id="list"></div>
+
+  <details>
+    <summary>사용 방법과 알아 둘 점</summary>
+    <ol>
+      <li>위에서 변환 방향을 고르고, 파일을 상자에 끌어다 놓거나 상자를 눌러 고릅니다. 여러 개를 한 번에 넣어도 됩니다.</li>
+      <li><b>모두 변환하기</b>를 누르면 차례대로 변환됩니다.</li>
+      <li>파일마다 <b>저장</b>을 누르거나 <b>한꺼번에 저장 (ZIP)</b>으로 내려받습니다.</li>
+      <li><b>미리보기</b>로 변환 결과를 먼저 확인할 수 있습니다. 제출·인쇄 전에는 꼭 확인해 주세요.</li>
+    </ol>
+    <ul>
+      <li>한글 프로그램 없이 문서를 직접 읽어 바꾸는 방식이라, 복잡한 수식·도형·글상자·특수 글꼴은 원본과 다를 수 있습니다.</li>
+      <li>만들어지는 한글 파일은 HWPX 형식입니다. 한글 2014 이상에서 열립니다.</li>
+      <li>암호가 걸린 문서와 스캔한 PDF의 글자 인식은 지원하지 않습니다.</li>
+      <li>처음 열 때 인터넷 연결이 필요합니다(변환 엔진 약 28MB). 한 번 받은 뒤에는 브라우저에 저장되어 빨라집니다.</li>
+    </ul>
+  </details>
+</div>
+
+<div id="pv"><div class="in"><div class="top"><b id="pvt"></b><button class="b sec" id="pvc">닫기</button></div><div id="pvb"></div></div></div>
+
+<script type="module">
+const CDN = 'https://cdn.jsdelivr.net/npm/';
+const RHWP = CDN + '@rhwp/core@0.9.1/';
+const $ = id => document.getElementById(id);
+const tick = () => new Promise(r => setTimeout(r, 0));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kb = n => n > 1048576 ? (n/1048576).toFixed(1)+'MB' : Math.max(1, Math.round(n/1024))+'KB';
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2,'0'); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+const baseName = n => n.replace(/\.[^.]+$/, '');
+
+/* ---------- 변환 방향 설정 ---------- */
+const MODES = {
+  hp: { from: /\.hwpx?$/i, fromTxt: '.hwp, .hwpx', ext: '.pdf', zip: '한글toPDF',
+        note: '문서를 그대로 그려 PDF로 만듭니다. 표·그림·글꼴이 원본에 가깝게 나오며, 복잡한 수식·도형은 조금 다를 수 있습니다. PDF 속 글자는 그림이라 드래그로 복사되지 않습니다.' },
+  hw: { from: /\.hwpx?$/i, fromTxt: '.hwp, .hwpx', ext: '.docx', zip: '한글to워드',
+        note: '글자 서식(글꼴·크기·굵기·색)·정렬·표(합친 칸·테두리)·그림을 워드 문서로 옮깁니다. 글상자·도형·머리말·꼬리말·각주는 빠질 수 있고, 쪽 나눔은 워드에서 새로 맞춰집니다.' },
+  ph: { from: /\.pdf$/i, fromTxt: '.pdf', ext: '.hwpx', zip: 'PDFto한글',
+        note: '컴퓨터로 만든 PDF는 겉모양이 거의 그대로 옮겨집니다. 스캔한 PDF는 글자를 인식하지 못해 그림으로만 들어오고, PDF 속 표는 칸마다 고칠 수 있는 한글 표로 바뀌지 않을 수 있습니다.' },
+  wh: { from: /\.docx$/i, fromTxt: '.docx', ext: '.hwpx', zip: '워드to한글',
+        note: '글자 서식·정렬·글머리 번호·표(합친 칸·테두리·칸 너비)·그림을 한글 파일로 옮깁니다. 글상자·도형·머리말·꼬리말은 빠질 수 있으니 미리보기로 확인해 주세요. 예전 .doc 파일은 워드에서 .docx로 저장한 뒤 넣어 주세요.' },
+};
+let mode = 'hp';
+const lists = { hp: [], hw: [], ph: [], wh: [] };
+const opt = { quality: '2', merge: false, pdfLayout: 'fidelity' };
+let merged = null, busy = false, seq = 0, rhwp = null, flashMsg = '';
+
+/* ---------- 라이브러리 불러오기 ---------- */
+const loaded = {};
+function script(url, globalName) {
+  if (loaded[url]) return loaded[url];
+  return loaded[url] = new Promise((res, rej) => {
+    const prev = globalName ? window[globalName] : undefined;
+    const s = document.createElement('script'); s.src = url;
+    s.onload = () => { const g = globalName ? window[globalName] : true; if (globalName) window[globalName] = prev; res(g); };
+    s.onerror = () => rej(new Error('도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'));
+    document.head.appendChild(s);
+  });
+}
+const lib = {
+  jspdf: () => script(CDN + 'jspdf@2.5.2/dist/jspdf.umd.min.js', 'jspdf'),
+  jszip: () => script(CDN + 'jszip@3.10.1/dist/jszip.min.js', 'JSZip'),
+  async preview() { const Z = await lib.jszip(); window.JSZip = Z; return script(CDN + 'docx-preview@0.3.5/dist/docx-preview.min.js', 'docx'); },
+  docx: () => script(CDN + 'docx@9.5.1/dist/index.iife.js', 'docx'),
+};
+
+(async () => {
+  try {
+    const ctx = document.createElement('canvas').getContext('2d'); let last = '';
+    globalThis.measureTextWidth = (font, text) => { if (font !== last) { ctx.font = font; last = font; } return ctx.measureText(text).width; };
+    const m = await import(RHWP + 'rhwp.js');
+    await m.default({ module_or_path: RHWP + 'rhwp_bg.wasm' });
+    rhwp = m;
+    $('eng').className = 'eng ok'; $('engt').textContent = '변환 준비 완료';
+  } catch (e) {
+    console.error(e);
+    $('eng').className = 'eng err'; $('engt').textContent = '변환 엔진을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 새로고침(F5)해 주세요.';
+  }
+  refresh();
+})();
+
+/* ---------- 화면 ---------- */
+function setMode(m) { if (busy) return; mode = m; merged = null; flashMsg = ''; renderStatic(); refresh(); }
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => setMode(t.dataset.m));
+
+function renderStatic() {
+  const M = MODES[mode];
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.m === mode));
+  $('note').textContent = M.note;
+  $('dropT').textContent = `여기에 ${M.fromTxt.replace(/\./g,'').toUpperCase().replace(', ',' · ')} 파일을 끌어다 놓으세요`;
+  $('dropS').textContent = `또는 눌러서 파일 선택 · 여러 개를 한꺼번에 넣을 수 있어요 (${M.fromTxt})`;
+  $('pick').accept = M.fromTxt.replace(/\s/g,'');
+  const o = $('opts');
+  if (mode === 'hp') o.innerHTML = `
+    <label>화질 <select id="q"><option value="1.5">보통 (파일 작음)</option><option value="2">높음 (권장)</option><option value="3">최고 (인쇄용, 파일 큼)</option></select></label>
+    <label><input type="checkbox" id="mg"> 모든 파일을 PDF 하나로 합치기</label>`;
+  else if (mode === 'ph') o.innerHTML = `
+    <label><input type="radio" name="ly" value="fidelity"> 모양 그대로 (권장)</label>
+    <label><input type="radio" name="ly" value="editable"> 편집하기 쉽게 (문단으로 흐르게)</label>`;
+  else o.innerHTML = `<span class="opt-none">따로 고를 설정이 없어요. 바로 변환하면 됩니다.</span>`;
+  if ($('q')) { $('q').value = opt.quality; $('q').onchange = e => opt.quality = e.target.value; }
+  if ($('mg')) { $('mg').checked = opt.merge; $('mg').onchange = e => { opt.merge = e.target.checked; merged = null; refresh(); }; }
+  document.querySelectorAll('input[name=ly]').forEach(r => { r.checked = r.value === opt.pdfLayout; r.onchange = () => { opt.pdfLayout = r.value; }; });
+}
+
+function refresh() {
+  const L = lists[mode], M = MODES[mode];
+  $('list').innerHTML = !L.length ? '<div class="empty">아직 넣은 파일이 없어요.</div>' : L.map(f => {
+    const st = f.status === 'done' ? `<span class="pill">완료${f.pages ? ' · ' + f.pages + '쪽' : ''}</span>${f.warn ? `<div class="meta">${esc(f.warn)}</div>` : ''}`
+      : f.status === 'err' ? `<span class="pill ink">실패</span><div class="meta">${esc(f.err)}</div>`
+      : f.status === 'run' ? `<span class="pill ac">변환 중 ${f.pct}%</span><div class="prog"><i style="width:${f.pct}%"></i></div>`
+      : `<span class="meta">대기</span>`;
+    const canView = rhwp && !busy && (f.out || mode !== 'ph');
+    return `<div class="row"><div><div class="name">${esc(f.name)}</div><div class="meta">${kb(f.file.size)}</div></div>
+      <div>${st}</div>
+      <div class="acts">
+        <button class="b sec" data-a="save" data-id="${f.id}" ${f.out ? '' : 'disabled'}>${M.ext.slice(1).toUpperCase()} 저장</button>
+        <button class="b ghost" data-a="view" data-id="${f.id}" ${canView ? '' : 'disabled'}>미리보기</button>
+        <button class="b ghost" data-a="del" data-id="${f.id}" ${busy ? 'disabled' : ''} aria-label="목록에서 빼기">빼기</button>
+      </div></div>`;
+  }).join('');
+  const done = L.filter(f => f.out).length, todo = L.filter(f => f.status !== 'done').length;
+  const wantMerge = mode === 'hp' && opt.merge && !merged;
+  $('go').disabled = !rhwp || busy || !L.length || (!todo && !wantMerge);
+  $('go').textContent = busy ? '변환 중…' : '모두 변환하기';
+  $('zip').disabled = busy || !done;
+  $('clr').disabled = busy || !L.length;
+  let s = L.length ? `파일 ${L.length}개 · 완료 ${done}개` : '';
+  if (flashMsg) s += (s ? ' · ' : '') + flashMsg;
+  $('sum').innerHTML = esc(s) + (merged && mode === 'hp' ? ` <button class="b pri" id="msave" style="padding:6px 14px;min-height:36px">합친 PDF 저장 (${merged.pages}쪽)</button>` : '');
+  if ($('msave')) $('msave').onclick = () => save(merged.blob, merged.name);
+}
+
+/* ---------- 파일 넣기 ---------- */
+function add(files) {
+  const M = MODES[mode]; let skip = 0;
+  for (const f of files) {
+    if (!M.from.test(f.name)) { skip++; continue; }
+    lists[mode].push({ id: ++seq, file: f, name: f.name, status: 'wait', pct: 0, out: null, pages: 0, err: '', warn: '' });
+  }
+  merged = null;
+  flashMsg = skip ? `${M.fromTxt} 파일이 아닌 ${skip}개는 뺐어요` : '';
+  refresh();
+}
+const drop = $('drop');
+drop.onclick = () => $('pick').click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('pick').click(); } };
+$('pick').onchange = e => { add([...e.target.files]); e.target.value = ''; };
+['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => add([...e.dataTransfer.files]));
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => { e.preventDefault(); if (!drop.contains(e.target)) add([...e.dataTransfer.files]); });
+
+$('list').onclick = e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const L = lists[mode], f = L.find(x => x.id === +b.dataset.id); if (!f) return;
+  if (b.dataset.a === 'save') save(f.out, baseName(f.name) + MODES[mode].ext);
+  if (b.dataset.a === 'del') { L.splice(L.indexOf(f), 1); merged = null; refresh(); }
+  if (b.dataset.a === 'view') preview(f);
+};
+$('clr').onclick = () => { lists[mode].length = 0; merged = null; flashMsg = ''; refresh(); };
+
+/* ---------- 공통 ---------- */
+async function openHwp(f) {
+  const buf = new Uint8Array(await f.file.arrayBuffer());
+  try { return new rhwp.HwpDocument(buf); }
+  catch (e) { throw new Error(/password|encrypt|암호/i.test(String(e)) ? '암호가 걸린 문서예요.' : '문서를 읽지 못했어요. 파일이 손상됐거나 지원하지 않는 형식일 수 있어요.'); }
+}
+const free = d => { try { d && d.free(); } catch {} };
+function save(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+/* ---------- ① 한글 → PDF ---------- */
+function pageImage(doc, i, scale) {
+  const cv = document.createElement('canvas'); doc.renderPageToCanvas(i, cv, scale);
+  const w = cv.width / scale * 25.4 / 96, h = cv.height / scale * 25.4 / 96;
+  const c = cv.getContext('2d'); c.globalCompositeOperation = 'destination-over'; c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+  const url = cv.toDataURL('image/jpeg', 0.92); cv.width = cv.height = 0; return { url, w, h };
+}
+function addPage(J, pdf, img) {
+  const o = img.w > img.h ? 'l' : 'p';
+  if (!pdf) pdf = new J.jsPDF({ unit: 'mm', format: [img.w, img.h], orientation: o, compress: true }); else pdf.addPage([img.w, img.h], o);
+  pdf.addImage(img.url, 'JPEG', 0, 0, img.w, img.h, undefined, 'FAST'); return pdf;
+}
+
+/* ---------- ② 한글 → 워드 ---------- */
+function frag(h) { const a = h.indexOf('<!--StartFragment-->'), b = h.indexOf('<!--EndFragment-->'); return a >= 0 && b > a ? h.slice(a + 20, b) : h; }
+async function hwpToHtml(doc, onPct) {
+  let out = ''; const S = doc.getSectionCount(); let total = 0, k = 0;
+  for (let s = 0; s < S; s++) total += doc.getParagraphCount(s);
+  for (let s = 0; s < S; s++) {
+    const n = doc.getParagraphCount(s);
+    for (let p = 0; p < n; p++) {
+      let text = '';
+      try { const len = doc.getParagraphLength(s, p); text = len ? frag(doc.exportSelectionHtml(s, p, 0, p, len)) : ''; } catch {}
+      let ctrls = '';
+      for (let c = 0; c < 64; c++) {
+        let h; try { h = doc.exportControlHtml(s, p, '[]', c); } catch { break; }
+        if (/<table|<img/i.test(h)) ctrls += frag(h);
+      }
+      const hasText = /<span[^>]*>[^<]*\S/.test(text);
+      if (hasText) out += text;
+      out += ctrls;
+      if (!hasText && !ctrls) out += '<p></p>';
+      if (++k % 25 === 0) { onPct(k / total); await tick(); }
+    }
+  }
+  return out;
+}
+const px2pt = v => v * 0.75;
+function cssLen(v) { if (!v) return 0; const n = parseFloat(v); if (isNaN(n)) return 0; if (/pt$/.test(v)) return n; if (/px$/.test(v)) return px2pt(n); if (/mm$/.test(v)) return n * 72 / 25.4; return n; }
+function hexColor(v) {
+  if (!v) return null; v = v.trim();
+  if (/^#[0-9a-f]{6}$/i.test(v)) return v.slice(1).toUpperCase();
+  if (/^#[0-9a-f]{3}$/i.test(v)) return v.slice(1).split('').map(c => c + c).join('').toUpperCase();
+  const m = v.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/); if (m) { if (m[4] !== undefined && +m[4] === 0) return null; return [m[1], m[2], m[3]].map(x => (+x).toString(16).padStart(2, '0')).join('').toUpperCase(); }
+  return null;
+}
+function dataUriBytes(src) {
+  const m = src.match(/^data:([^;,]*)(;base64)?,(.*)$/s); if (!m) return null;
+  const bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]); const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  let t = 'png'; if (u[0] === 0xFF && u[1] === 0xD8) t = 'jpg'; else if (u[0] === 0x47 && u[1] === 0x49) t = 'gif'; else if (u[0] === 0x42 && u[1] === 0x4D) t = 'bmp';
+  return { bytes: u, type: t };
+}
+async function imgSize(src) { return new Promise(r => { const i = new Image(); i.onload = () => r([i.naturalWidth, i.naturalHeight]); i.onerror = () => r([300, 200]); i.src = src; }); }
+
+async function htmlToDocx(html, D) {
+  const dom = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
+  const AL = { center: D.AlignmentType.CENTER, right: D.AlignmentType.RIGHT, justify: D.AlignmentType.JUSTIFIED, left: D.AlignmentType.LEFT };
+  const runStyle = (el, base) => {
+    const st = el.style || {}, r = { ...base };
+    if (st.fontFamily) r.font = st.fontFamily.split(',')[0].replace(/['"]/g, '').trim();
+    if (st.fontSize) { const pt = cssLen(st.fontSize); if (pt > 0) r.size = Math.round(pt * 2); }
+    if (st.fontWeight && (st.fontWeight === 'bold' || +st.fontWeight >= 600)) r.bold = true;
+    if (/italic/.test(st.fontStyle || '')) r.italics = true;
+    const td = (st.textDecoration || '') + ' ' + (st.textDecorationLine || '');
+    if (/underline/.test(td)) r.underline = {}; if (/line-through/.test(td)) r.strike = true;
+    const c = hexColor(st.color); if (c) r.color = c;
+    const bg = hexColor(st.backgroundColor); if (bg && bg !== 'FFFFFF') r.shading = { type: D.ShadingType.CLEAR, fill: bg, color: 'auto' };
+    if (/^(b|strong)$/i.test(el.tagName)) r.bold = true;
+    if (/^(i|em)$/i.test(el.tagName)) r.italics = true;
+    if (/^u$/i.test(el.tagName)) r.underline = {};
+    return r;
+  };
+  async function image(img) {
+    const d = dataUriBytes(img.getAttribute('src') || ''); if (!d) return null;
+    let w = parseFloat(img.getAttribute('width')) || parseFloat(img.style.width) || 0, h = parseFloat(img.getAttribute('height')) || parseFloat(img.style.height) || 0;
+    if (!w || !h) { const [nw, nh] = await imgSize(img.src); w = w || nw; h = h || nh; }
+    if (w > 620) { h = h * 620 / w; w = 620; }
+    return new D.ImageRun({ type: d.type, data: d.bytes, transformation: { width: Math.round(w), height: Math.round(h) } });
+  }
+  async function runs(node, base, out) {
+    for (const ch of node.childNodes) {
+      if (ch.nodeType === 3) { const t = ch.textContent.replace(/\n/g, ''); if (t) out.push(new D.TextRun({ text: t, ...base })); }
+      else if (ch.nodeType === 1) {
+        if (ch.tagName === 'BR') out.push(new D.TextRun({ break: 1 }));
+        else if (ch.tagName === 'IMG') { const r = await image(ch); if (r) out.push(r); }
+        else await runs(ch, runStyle(ch, base), out);
+      }
+    }
+    return out;
+  }
+  async function para(p) {
+    const st = p.style, o = { children: await runs(p, runStyle(p, {}), []) };
+    const al = (st.textAlign || '').toLowerCase(); if (AL[al]) o.alignment = AL[al];
+    const ind = {}; const ti = cssLen(st.textIndent), ml = cssLen(st.marginLeft);
+    if (ml > 0) ind.left = Math.round(ml * 20); if (ti > 0) ind.firstLine = Math.round(ti * 20); if (ti < 0) ind.hanging = Math.round(-ti * 20);
+    if (Object.keys(ind).length) o.indent = ind;
+    const lh = st.lineHeight; if (/%$/.test(lh || '')) o.spacing = { line: Math.round(240 * parseFloat(lh) / 100), lineRule: D.LineRuleType.AUTO };
+    return new D.Paragraph(o);
+  }
+  function border(st, side) {
+    const w = st['border' + side + 'Width'], s = st['border' + side + 'Style'], c = st['border' + side + 'Color'];
+    if (!s || s === 'none' || s === 'hidden') return { style: D.BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+    const sz = Math.max(2, Math.round(cssLen(w || '1px') * 8));
+    return { style: s === 'dashed' ? D.BorderStyle.DASHED : s === 'dotted' ? D.BorderStyle.DOTTED : s === 'double' ? D.BorderStyle.DOUBLE : D.BorderStyle.SINGLE, size: sz, color: hexColor(c) || '000000' };
+  }
+  async function table(t) {
+    const rows = [];
+    for (const tr of t.querySelectorAll(':scope > tr, :scope > tbody > tr, :scope > thead > tr')) {
+      const cells = [];
+      for (const td of tr.querySelectorAll(':scope > td, :scope > th')) {
+        const st = td.style, o = { children: await blocks(td) };
+        if (!o.children.length) o.children = [new D.Paragraph('')];
+        const cs = +td.getAttribute('colspan') || 1, rs = +td.getAttribute('rowspan') || 1;
+        if (cs > 1) o.columnSpan = cs; if (rs > 1) o.rowSpan = rs;
+        o.borders = { top: border(st, 'Top'), bottom: border(st, 'Bottom'), left: border(st, 'Left'), right: border(st, 'Right') };
+        const bg = hexColor(st.backgroundColor); if (bg) o.shading = { type: D.ShadingType.CLEAR, fill: bg, color: 'auto' };
+        const va = st.verticalAlign; if (va === 'middle') o.verticalAlign = D.VerticalAlign.CENTER; else if (va === 'bottom') o.verticalAlign = D.VerticalAlign.BOTTOM;
+        const w = cssLen(st.width); if (w > 0) o.width = { size: Math.round(w * 20), type: D.WidthType.DXA };
+        cells.push(new D.TableCell(o));
+      }
+      if (cells.length) rows.push(new D.TableRow({ children: cells }));
+    }
+    if (!rows.length) return null;
+    const ncol = Math.max(1, ...[...t.querySelectorAll(':scope > tr, :scope > tbody > tr, :scope > thead > tr')].map(tr => [...tr.children].reduce((a, td) => a + (+td.getAttribute('colspan') || 1), 0)));
+    const full = 9638, cw = Math.floor(full / ncol);
+    return new D.Table({ rows, width: { size: full, type: D.WidthType.DXA }, columnWidths: Array(ncol).fill(cw) });
+  }
+  async function blocks(node) {
+    const out = [];
+    for (const ch of node.childNodes) {
+      if (ch.nodeType === 3) { if (ch.textContent.trim()) out.push(new D.Paragraph(ch.textContent.trim())); continue; }
+      if (ch.nodeType !== 1) continue;
+      const tag = ch.tagName;
+      if (tag === 'TABLE') { const t = await table(ch); if (t) { out.push(t); out.push(new D.Paragraph('')); } }
+      else if (tag === 'IMG') { const r = await image(ch); if (r) out.push(new D.Paragraph({ children: [r] })); }
+      else if (/^(P|H[1-6]|LI)$/.test(tag)) out.push(await para(ch));
+      else out.push(...await blocks(ch));
+    }
+    return out;
+  }
+  const children = await blocks(dom.body);
+  const doc = new D.Document({ styles: { default: { document: { run: { font: '맑은 고딕', size: 20 } } } },
+    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children: children.length ? children : [new D.Paragraph('')] }] });
+  return D.Packer.toBlob(doc);
+}
+
+/* ---------- ④ 워드 → 한글 ---------- */
+const NUMFMT = {
+  decimal: n => String(n), 'decimal-leading-zero': n => String(n).padStart(2, '0'),
+  'lower-alpha': n => alpha(n).toLowerCase(), 'upper-alpha': n => alpha(n), 'lower-latin': n => alpha(n).toLowerCase(), 'upper-latin': n => alpha(n),
+  'lower-roman': n => roman(n).toLowerCase(), 'upper-roman': n => roman(n), hangul: n => '가나다라마바사아자차카타파하'[(n - 1) % 14],
+  'hangul-consonant': n => 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'[(n - 1) % 14], 'cjk-decimal': n => String(n), disc: () => '•', circle: () => '◦', square: () => '▪', none: () => '',
+};
+function alpha(n) { let s = ''; while (n > 0) { n--; s = String.fromCharCode(65 + n % 26) + s; n = Math.floor(n / 26); } return s; }
+function roman(n) { const v = [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]; let s = ''; for (const [a, b] of v) while (n >= a) { s += b; n -= a; } return s; }
+
+function previewToHwpHtml(root) {
+  const counters = {};
+  const cssPt = v => (parseFloat(v) || 0) * 0.75;
+  function marker(p) {
+    const cls = [...p.classList].find(c => /^docx-num-\d+-\d+$/.test(c)); if (!cls) return '';
+    const [, id, lvl] = cls.match(/docx-num-(\d+)-(\d+)/);
+    counters[cls] = (counters[cls] || 0) + 1;
+    Object.keys(counters).forEach(k => { const m = k.match(/docx-num-(\d+)-(\d+)/); if (m[1] === id && +m[2] > +lvl) counters[k] = 0; });
+    const c = getComputedStyle(p, '::before').content || '';
+    if (!c || c === 'none' || c === 'normal') return '';
+    let s = '';
+    for (const tk of c.match(/counter\([^)]*\)|"(?:[^"\\]|\\.)*"/g) || []) {
+      if (tk[0] === '"') s += tk.slice(1, -1).replace(/\\([0-9a-f]{1,6})\s?/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/\\(.)/g, '$1');
+      else { const [, nm, fm] = tk.match(/counter\(\s*([^,\s)]+)\s*(?:,\s*([^)]+))?\)/) || []; s += (NUMFMT[(fm || 'decimal').trim()] || NUMFMT.decimal)(counters[nm] || 1); }
+    }
+    s = s.replace(/[\t\s]+/g, ' ').trim()
+      .replace(/\uF0B7/g, '•').replace(/\uF0A7/g, '▪').replace(/\uF0D8/g, '➢').replace(/\uF0FC/g, '✓').replace(/\uF076/g, '❖').replace(/\uF0A8/g, '□').replace(/[\uE000-\uF8FF]/g, '•');
+    if (s === 'o') s = '◦';
+    return s ? esc(s) + '&nbsp;' : '';
+  }
+  function spanStyle(el) {
+    const cs = getComputedStyle(el), a = [];
+    const fam = cs.fontFamily.split(',')[0].replace(/['"]/g, '').trim(); if (fam && !/^(serif|sans-serif|monospace)$/.test(fam)) a.push(`font-family:'${fam}'`);
+    a.push(`font-size:${cssPt(cs.fontSize).toFixed(1)}pt`);
+    if (+cs.fontWeight >= 600) a.push('font-weight:bold');
+    if (cs.fontStyle === 'italic') a.push('font-style:italic');
+    if (/underline/.test(cs.textDecorationLine)) a.push('text-decoration:underline'); else if (/line-through/.test(cs.textDecorationLine)) a.push('text-decoration:line-through');
+    a.push(`color:${cs.color}`);
+    if (!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) && el.tagName === 'SPAN') a.push(`background-color:${cs.backgroundColor}`);
+    return a.join(';');
+  }
+  function inline(node) {
+    let s = '';
+    for (const ch of node.childNodes) {
+      if (ch.nodeType === 3) { if (ch.textContent) s += `<span style="${spanStyle(ch.parentElement)}">${esc(ch.textContent)}</span>`; }
+      else if (ch.nodeType === 1) {
+        if (getComputedStyle(ch).display === 'none') continue;
+        if (ch.tagName === 'BR') s += '<br>';
+        else if (ch.tagName === 'IMG') s += img(ch);
+        else s += inline(ch);
+      }
+    }
+    return s;
+  }
+  function img(el) {
+    let src = el.getAttribute('src') || '';
+    if (src.startsWith('data:application/octet-stream')) {
+      const b = src.slice(src.indexOf(',') + 1, src.indexOf(',') + 8);
+      const t = b.startsWith('/9j') ? 'jpeg' : b.startsWith('R0lG') ? 'gif' : b.startsWith('Qk') ? 'bmp' : 'png';
+      src = 'data:image/' + t + src.slice(src.indexOf(';'));
+    }
+    const r = el.getBoundingClientRect();
+    return `<img src="${src}" width="${Math.round(r.width) || 200}" height="${Math.round(r.height) || 150}">`;
+  }
+  function para(p) {
+    const cs = getComputedStyle(p), st = [];
+    const al = cs.textAlign; if (/center|right|justify/.test(al)) st.push('text-align:' + (al === 'start' ? 'left' : al));
+    const ml = cssPt(cs.marginLeft) + cssPt(cs.paddingLeft); if (ml > 1) st.push(`margin-left:${ml.toFixed(1)}pt`);
+    const ti = cssPt(cs.textIndent); if (Math.abs(ti) > 1) st.push(`text-indent:${ti.toFixed(1)}pt`);
+    return `<p style="${st.join(';')}">${marker(p)}${inline(p) || ''}</p>`;
+  }
+  function cell(td) {
+    const cs = getComputedStyle(td), st = [];
+    for (const side of ['top', 'right', 'bottom', 'left']) {
+      const w = parseFloat(cs[`border-${side}-width`] || cs.getPropertyValue(`border-${side}-width`)) || 0;
+      const s = cs.getPropertyValue(`border-${side}-style`);
+      if (w > 0 && s && s !== 'none' && s !== 'hidden') st.push(`border-${side}:${w.toFixed(1)}px ${s} ${cs.getPropertyValue(`border-${side}-color`)}`);
+    }
+    if (!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) st.push('background-color:' + cs.backgroundColor);
+    if (/middle|bottom/.test(cs.verticalAlign)) st.push('vertical-align:' + cs.verticalAlign);
+    const w = td.getBoundingClientRect().width; if (w) st.push(`width:${(w * 0.75).toFixed(1)}pt`);
+    const a = (td.colSpan > 1 ? ` colspan="${td.colSpan}"` : '') + (td.rowSpan > 1 ? ` rowspan="${td.rowSpan}"` : '');
+    return `<td${a} style="${st.join(';')}">${blocks(td) || '<p></p>'}</td>`;
+  }
+  function table(t) {
+    let s = '<table style="border-collapse:collapse">';
+    for (const tr of t.rows) {
+      s += '<tr>';
+      for (const td of tr.cells) { if (getComputedStyle(td).display !== 'none') s += cell(td); }
+      s += '</tr>';
+    }
+    return s + '</table>';
+  }
+  function blocks(node) {
+    let s = '';
+    for (const ch of node.childNodes) {
+      if (ch.nodeType === 3) { if (ch.textContent.trim()) s += `<p>${esc(ch.textContent)}</p>`; continue; }
+      if (ch.nodeType !== 1 || getComputedStyle(ch).display === 'none') continue;
+      if (ch.tagName === 'TABLE') s += table(ch);
+      else if (ch.tagName === 'P' || /^H[1-6]$/.test(ch.tagName)) s += para(ch);
+      else if (ch.tagName === 'IMG') s += `<p>${img(ch)}</p>`;
+      else if (/^(STYLE|SCRIPT|HEADER|FOOTER)$/.test(ch.tagName)) continue;
+      else s += blocks(ch);
+    }
+    return s;
+  }
+  return blocks(root);
+}
+async function renderDocxInto(bytes, host) {
+  const P = await lib.preview();
+  await P.renderAsync(bytes, host, null, { inWrapper: true, ignoreWidth: false, ignoreHeight: true, breakPages: true, useBase64URL: true, renderHeaders: true, renderFooters: true, experimental: true, ignoreLastRenderedPageBreak: true });
+}
+
+/* ---------- 변환 실행 ---------- */
+async function convertOne(f, scale, mergeState) {
+  const setPct = v => { f.pct = Math.min(99, Math.round(v * 100)); refresh(); };
+  if (mode === 'hp') {
+    const J = await lib.jspdf(); const doc = await openHwp(f);
+    try {
+      const n = doc.pageCount(); f.pages = n; let own = null;
+      for (let i = 0; i < n; i++) {
+        const img = pageImage(doc, i, scale);
+        if (!f.out) own = addPage(J, own, img);
+        if (mergeState) { mergeState.pdf = addPage(J, mergeState.pdf, img); mergeState.pages++; }
+        setPct((i + 1) / n); await tick();
+      }
+      if (own) f.out = own.output('blob');
+    } finally { free(doc); }
+  } else if (mode === 'hw') {
+    const D = await lib.docx(); const doc = await openHwp(f);
+    try {
+      f.pages = doc.pageCount();
+      const html = await hwpToHtml(doc, v => setPct(v * 0.7));
+      setPct(0.8); await tick();
+      f.out = await htmlToDocx(html, D);
+    } finally { free(doc); }
+  } else if (mode === 'ph') {
+    const bytes = new Uint8Array(await f.file.arrayBuffer()); setPct(0.1); await tick();
+    const imp = layout => { try { return rhwp.HwpDocument.importPdf(bytes, { layout, resourceProfile: 'standard' }); } catch (e) { throw pdfErr(e); } };
+    let doc = imp(opt.pdfLayout); f.warn = '';
+    if (opt.pdfLayout === 'editable') {
+      const svg = doc.pageCount() ? doc.renderPageSvg(0) : '';
+      if (!/<text/.test(svg)) { free(doc); doc = imp('fidelity'); f.warn = '편집하기 쉽게 바꾸지 못해 모양 그대로로 만들었어요.'; }
+    }
+    try { f.pages = doc.pageCount(); setPct(0.8); await tick(); f.out = new Blob([doc.exportHwpx()], { type: 'application/hwp+zip' }); }
+    finally { free(doc); }
+  } else if (mode === 'wh') {
+    const bytes = new Uint8Array(await f.file.arrayBuffer());
+    const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-30000px;top:0;width:1000px;visibility:hidden';
+    document.body.appendChild(host);
+    try {
+      try { await renderDocxInto(bytes, host); } catch (e) { throw new Error('워드 문서를 읽지 못했어요. 암호가 걸렸거나 손상된 파일일 수 있어요.'); }
+      setPct(0.4); await tick();
+      const sections = host.querySelectorAll('section.docx article');
+      let html = ''; (sections.length ? sections : [host]).forEach(a => html += previewToHwpHtml(a));
+      setPct(0.6); await tick();
+      const doc = rhwp.HwpDocument.createEmpty(); doc.createBlankDocument();
+      try {
+        const r = JSON.parse(doc.pasteHtml(0, 0, 0, html) || '{}'); if (r.ok === false) throw new Error();
+        f.pages = doc.pageCount(); f.out = new Blob([doc.exportHwpx()], { type: 'application/hwp+zip' });
+      } catch { throw new Error('한글 문서로 옮기는 중 문제가 생겼어요.'); }
+      finally { free(doc); }
+    } finally { host.remove(); }
+  }
+}
+function pdfErr(e) {
+  const s = String(e && (e.message || e));
+  if (/PASSWORD/i.test(s)) return new Error('암호가 걸린 PDF예요.');
+  if (/RESOURCE_LIMIT/i.test(s)) return new Error('PDF가 너무 크거나 복잡해요. 쪽을 나눠서 넣어 주세요.');
+  if (/UNSUPPORTED/i.test(s)) return new Error('이 PDF에는 아직 지원하지 않는 기능이 들어 있어요.');
+  return new Error('PDF를 읽지 못했어요. 파일이 손상됐을 수 있어요.');
+}
+
+$('go').onclick = async () => {
+  if (busy || !rhwp) return;
+  busy = true; merged = null; refresh();
+  const L = lists[mode], scale = +opt.quality, doMerge = mode === 'hp' && opt.merge;
+  const ms = doMerge ? { pdf: null, pages: 0 } : null;
+  for (const f of L) {
+    const needOwn = f.status !== 'done';
+    if (!needOwn && !doMerge) continue;
+    f.status = 'run'; f.pct = 0; f.err = ''; refresh(); await tick();
+    try { await convertOne(f, scale, ms); f.status = 'done'; }
+    catch (e) { console.error(e); f.status = 'err'; f.err = e.message || '변환 중 문제가 생겼어요.'; }
+    refresh(); await tick();
+  }
+  if (ms && ms.pdf) merged = { blob: ms.pdf.output('blob'), pages: ms.pages, name: `합친문서_${stamp()}.pdf` };
+  busy = false; refresh();
+};
+
+$('zip').onclick = async () => {
+  const Z = await lib.jszip(), z = new Z(), used = new Set(), M = MODES[mode];
+  for (const f of lists[mode]) if (f.out) {
+    let n = baseName(f.name) + M.ext, k = 2; while (used.has(n)) n = baseName(f.name) + ` (${k++})` + M.ext;
+    used.add(n); z.file(n, f.out);
+  }
+  if (merged && mode === 'hp') z.file(merged.name, merged.blob);
+  save(await z.generateAsync({ type: 'blob' }), `${M.zip}_${stamp()}.zip`);
+};
+
+/* ---------- 미리보기 ---------- */
+async function preview(f) {
+  const box = $('pvb'); $('pvt').textContent = f.name + (f.out ? ' — 변환 결과' : ' — 원본');
+  box.innerHTML = '<p class="msg">불러오는 중…</p>'; $('pv').style.display = 'block'; document.body.style.overflow = 'hidden';
+  const open = () => $('pv').style.display === 'block';
+  try {
+    const isHwpOut = f.out && (mode === 'ph' || mode === 'wh');
+    const isDocx = (f.out && mode === 'hw') || (!f.out && mode === 'wh');
+    if (isDocx) {
+      const bytes = new Uint8Array(await (f.out || f.file).arrayBuffer()); box.innerHTML = '';
+      await renderDocxInto(bytes, box);
+    } else {
+      let doc;
+      if (isHwpOut) doc = new rhwp.HwpDocument(new Uint8Array(await f.out.arrayBuffer()));
+      else doc = await openHwp(f);
+      try {
+        const n = doc.pageCount(); box.innerHTML = '';
+        for (let i = 0; i < n && open(); i++) { const cv = document.createElement('canvas'); doc.renderPageToCanvas(i, cv, 1.5); box.appendChild(cv); await tick(); }
+      } finally { free(doc); }
+    }
+  } catch (e) { console.error(e); box.innerHTML = `<p class="msg">${esc(e.message || '미리보기를 만들지 못했어요.')}</p>`; }
+}
+const closePv = () => { $('pv').style.display = 'none'; $('pvb').innerHTML = ''; document.body.style.overflow = ''; };
+$('pvc').onclick = closePv;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePv(); });
+
+renderStatic(); refresh();
+</script>
+</body>
+</html>
