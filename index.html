@@ -256,6 +256,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     <div class="dfoot">
       <a class="open" id="dOpen" target="_blank" rel="noopener">열기</a>
       <a class="btn-ghost smp-wide" id="dSmp" target="_blank" rel="noopener" hidden>샘플 보기</a>
+      <a class="btn-ghost smp-wide" id="dOwn" target="_blank" rel="noopener" hidden></a>
       <a class="btn-ghost dl-wide" id="dDl" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>내려받기</a>
       <button class="btn-ghost" id="dClose" type="button">닫기</button>
     </div>
@@ -265,7 +266,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <footer>
   <div class="wrap">
     <span id="footTitle"></span>
-    <span>'열기'는 새 창에서 열기, '샘플'은 누구나 볼 수 있는 예시 화면, 화살표 버튼은 파일 내려받기, '자세히'는 작업 과정 보기입니다.</span>
+    <span>'열기'는 새 창에서 열기, '샘플'은 누구나 볼 수 있는 예시 화면, 자물쇠 버튼은 비밀번호가 필요한 화면, 화살표 버튼은 파일 내려받기, '자세히'는 작업 과정 보기입니다.</span>
   </div>
 </footer>
 
@@ -339,10 +340,13 @@ function toItems(rows){
       dl:get(r,"내려받기")==="예",
       admin:get(r,"관리주소"),
       code:get(r,"코드주소"),
-      sample:get(r,"샘플주소")
+      sample:get(r,"샘플주소"),
+      own:ownOf(get(r,"전용주소"))
     }));
 }
 
+/* 전용주소: 비밀번호로 여는 화면. '단추 이름 | 주소'로 적거나 주소만 적음 */
+function ownOf(v){ const p=v.split("|"); const u=p.pop().trim(); return u ? {url:u, name:p.join("|").trim()||"전용"} : null; }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl = u => /^\s*(javascript|data):/i.test(u||"") ? "" : (u||"");
 /* 내려받기: 사이트에 올린 html 파일(apps/…)이고 시트에 '예'라고 적은 작품만 */
@@ -382,6 +386,8 @@ function render(){
       : `<span class="open wait">링크 준비 중</span>`;
     const sm = safeUrl(it.sample);
     const smp = sm ? `<a class="more smp" href="${esc(sm)}" target="_blank" rel="noopener" title="누구나 볼 수 있는 샘플 화면">샘플</a>` : "";
+    const ow = it.own && safeUrl(it.own.url);
+    const own = ow ? `<a class="more smp" href="${esc(ow)}" target="_blank" rel="noopener" title="비밀번호가 필요한 화면">🔒 ${esc(it.own.name)}</a>` : "";
     const d = dlUrl(it);
     const dl = d ? `<a class="more dl" href="${esc(d)}" download="${esc(dlName(it))}" title="파일 내려받기" aria-label="파일 내려받기">${DLICON}</a>` : "";
     const admLinks = ADMIN ? [
@@ -396,7 +402,7 @@ function render(){
         <h3>${esc(it.title)}</h3>
         ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
         ${tags ? `<div class="tags">${tags}</div>` : ""}
-        <div class="foot"><div class="btns">${btn}${smp}${dl}${more}</div>${adm}</div>
+        <div class="foot"><div class="btns">${btn}${smp}${own}${dl}${more}</div>${adm}</div>
       </div>
     </article>`;
   }).join("");
@@ -416,6 +422,8 @@ function openDetail(it){
   else { a.removeAttribute("href"); a.className = "open wait"; a.textContent = "링크 준비 중"; }
   const ds = document.getElementById("dSmp"), su = safeUrl(it.sample);
   ds.hidden = !su; if (su) ds.href = su; else ds.removeAttribute("href");
+  const dw = document.getElementById("dOwn"), ou = it.own ? safeUrl(it.own.url) : "";
+  dw.hidden = !ou; if (ou){ dw.href = ou; dw.textContent = "🔒 " + it.own.name; } else dw.removeAttribute("href");
   const dd = document.getElementById("dDl"), du = dlUrl(it);
   dd.hidden = !du; if (du){ dd.href = du; dd.setAttribute("download", dlName(it)); }
   const da = document.getElementById("dAdm");
