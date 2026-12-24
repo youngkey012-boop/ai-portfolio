@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생기부 검토 (가리개 + Claude 검토 스킬)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f6f3ee;color:#1d2330;line-height:1.6;word-break:keep-all}
+main{max-width:1000px;margin:0 auto;padding:40px 20px 64px}
+h1{font-size:clamp(25px,4vw,36px);font-weight:800;letter-spacing:-.02em;line-height:1.25}
+.lead{color:#4a5263;margin:10px 0 22px;max-width:44em}
+video{display:block;width:100%;height:auto;aspect-ratio:1440/900;background:#141518;border-radius:12px}
+.fake{color:#4a5263;font-size:14.5px;margin:12px 0 0}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 40px}
+.btns a{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:12px;font-weight:700;text-decoration:none;border:1px solid #2b3d66;color:#2b3d66}
+.btns a.pri{background:#2b3d66;color:#fff}
+a:focus-visible,video:focus-visible{outline:3px solid #2b3d66;outline-offset:3px}
+h2{font-size:21px;font-weight:800;margin-bottom:12px}
+ol{padding-left:1.4em;max-width:46em}
+li{margin:9px 0;padding-left:4px}
+</style>
+</head>
+<body>
+<main>
+<h1>생기부 검토: 가리개 + Claude 검토 스킬</h1>
+<p class="lead">개인정보를 가린 생기부 PDF를 Claude가 기재요령에 맞춰 검토하고, 원본 쪽 위에 형광펜과 메모로 표시한 결과입니다.</p>
+<video controls playsinline preload="metadata" poster="poster.jpg" src="demo.mp4" aria-label="생기부 검토 결과 화면을 위에서 아래로 훑어보는 36초 영상. 소리는 없고 화면 위쪽에 자막이 있습니다."></video>
+<p class="fake">36초, 소리 없음. 영상과 샘플의 글과 학생은 모두 지어낸 예시입니다.</p>
+<div class="btns"><a class="pri" href="sample/">샘플 직접 넘겨 보기</a><a href="../../">작업실로 돌아가기</a></div>
+<h2>검토 순서</h2>
+<ol>
+<li><b>가리기.</b> 가리개로 학생 이름은 반·번호로 바꾸고 주민번호, 주소, 연락처, 학교 이름, 사진을 가립니다.</li>
+<li><b>나눠서 검토하기.</b> 지침, 흐름, 문장, 숫자·형식을 맡은 네 검토자가 서로의 결과를 보지 않고 따로 봅니다.</li>
+<li><b>한 번 더 판정하기.</b> 최종 판정자가 지적을 원문과 기준에 다시 대조해 합치거나 버립니다.</li>
+<li><b>표시하기.</b> ‘고칠 곳’에는 고친 문장을, ‘확인 필요’에는 선생님이 확인할 것을 근거와 함께 적습니다.</li>
+<li><b>댓글로 다듬기.</b> 선생님이 메모에 의견을 달면 반영해 다시 만듭니다. 마지막 판단은 선생님이 합니다.</li>
+</ol>
+</main>
+</body>
+</html>

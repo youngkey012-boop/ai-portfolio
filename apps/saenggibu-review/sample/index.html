@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생기부 검토 샘플 (가상 학생)</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+/* VOICE work: a homeroom teacher's marked-up proof of a class record, calm and exact
+   IDEA 교정지 — the printed record pages on a dark desk, highlighter strokes, sticky notes in the margin
+   PICTURE the pages themselves with highlights, numbered badges and leader lines to margin notes
+   COLOUR graphite desk, white paper, five highlighter inks (red 기재 금지, orange 숫자, yellow 맞춤법, green 문장, blue 확인 필요)
+   TYPE IBM Plex Sans KR throughout, weight contrast only
+   LAYOUT laptop: page left, notes right at the height of their mark; phone: page, then its notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16171a);--ink:light-dark(#17181b,#eceef1);--mute:light-dark(#5b6068,#a3a8b0);--line:light-dark(#dcdfe4,#33363c);--desk:#2a2c31;--desk2:#34363c;
+--ban:#d93a4a;--banh:rgba(255,70,90,.34);--bann:#ffd9dd;
+--num:#e07b00;--numh:rgba(255,150,30,.42);--numn:#ffe4c7;
+--spell:#b89000;--spellh:rgba(255,215,0,.5);--spelln:#fff3b8;
+--sent:#2e9a4e;--senth:rgba(70,200,100,.36);--sentn:#d8f3df;
+--chk:#2f7fd6;--chkh:rgba(60,150,255,.32);--chkn:#d9ebff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{padding:28px max(4vw,16px) 18px;max-width:1240px;margin:0 auto}
+.top h1{font-size:clamp(28px,4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+.meta{color:var(--mute);font-size:14px;margin:0 0 14px}
+.meta a{color:var(--chk);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.chip i{width:16px;height:16px;border-radius:4px;display:inline-block}
+.chip span{color:var(--mute);font-weight:400}
+.chip[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.chip:focus-visible{outline:3px solid var(--chk);outline-offset:2px}
+details.more{border-top:1px solid var(--line);padding:10px 0 0;margin-top:4px}
+details.more summary{cursor:pointer;font-weight:600;font-size:15px;min-height:36px;display:flex;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px 32px;padding:6px 0 10px}
+.cols h3{font-size:15px;margin:6px 0 6px}
+.cols ul{margin:0;padding-left:1.2em;font-size:14px}
+.cols li{margin:3px 0}
+.pnav{position:sticky;top:0;z-index:20;background:var(--desk);border-bottom:1px solid #000}
+.pnav .scroll{display:flex;gap:4px;padding:8px max(4vw,16px);max-width:1240px;margin:0 auto;overflow-x:auto}
+.pnav a{flex:none;color:#d9dce1;text-decoration:none;font-size:13.5px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+.pnav a:hover,.pnav a:focus-visible{background:var(--desk2);color:#fff;outline:none}
+.pnav a b{display:inline-block;min-width:18px;margin-left:4px;padding:0 5px;border-radius:9px;background:#4a4d55;color:#fff;font-size:12px;text-align:center}
+.desk{background:var(--desk);padding:24px max(3vw,12px) 48px}
+.row{position:relative;display:grid;grid-template-columns:minmax(0,640px) minmax(0,340px);gap:44px;max-width:1100px;margin:0 auto 40px;scroll-margin-top:60px}
+.plabel{grid-column:1/-1;color:#d9dce1;font-size:14px;font-weight:600;margin:0 0 -30px}
+.plabel span{color:#9aa0a8;font-weight:400;margin-left:8px}
+.pg{position:relative;align-self:start;background:#fff;box-shadow:0 1px 0 #000,0 10px 24px rgba(0,0,0,.35);border-radius:2px;line-height:0}
+.pg img{width:100%;height:auto;display:block}
+.hl{position:absolute;border-radius:3px;mix-blend-mode:multiply;cursor:pointer;transition:box-shadow .2s}
+.hl.ban{background:var(--banh)}.hl.num{background:var(--numh)}.hl.spell{background:var(--spellh)}.hl.sent{background:var(--senth)}.hl.chk{background:var(--chkh)}
+.bd{position:absolute;z-index:3;transform:translate(-30%,-62%);min-width:22px;height:22px;padding:0 5px;border-radius:11px;color:#fff;font:700 12px/22px "IBM Plex Sans KR",sans-serif;text-align:center;cursor:pointer;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.bd.ban{background:var(--ban)}.bd.num{background:var(--num)}.bd.spell{background:var(--spell)}.bd.sent{background:var(--sent)}.bd.chk{background:var(--chk)}
+.flash{box-shadow:0 0 0 4px rgba(255,255,255,.95),0 0 0 7px #17181b}
+.mg{position:relative}
+.wires{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:visible}
+.note{position:absolute;left:0;right:0;z-index:4;color:#1a1b1e;border-radius:3px;padding:10px 12px 11px;font-size:14px;line-height:1.55;box-shadow:0 1px 0 rgba(0,0,0,.25),0 6px 14px rgba(0,0,0,.28);border-left:5px solid;scroll-margin-top:70px;transition:transform .2s}
+.note.ban{background:var(--bann);border-color:var(--ban)}.note.num{background:var(--numn);border-color:var(--num)}.note.spell{background:var(--spelln);border-color:var(--spell)}.note.sent{background:var(--sentn);border-color:var(--sent)}.note.chk{background:var(--chkn);border-color:var(--chk)}
+.note.flash{transform:translateX(-4px)}
+.nh{display:flex;align-items:center;gap:8px;margin-bottom:2px;cursor:pointer}
+.nh .bd{position:static;transform:none;border-color:transparent;box-shadow:none}
+.nh b{font-size:14.5px}
+.nh em{margin-left:auto;font-style:normal;font-size:12.5px;color:#4a4d55;white-space:nowrap}
+.who{font-size:12.5px;color:#4a4d55;margin:0 0 4px}
+.note p{margin:0}
+.fix{margin-top:7px;padding:6px 8px;background:rgba(255,255,255,.62);border-radius:3px}
+.fix b{font-weight:700;margin-right:4px}
+.basis{margin-top:5px;font-size:12.5px;color:#4a4d55}
+.sumrow{max-width:1100px;margin:0 auto 44px}
+.sum{background:#fff;color:#1a1b1e;border-radius:2px;box-shadow:0 1px 0 #000,0 10px 24px rgba(0,0,0,.35);padding:clamp(18px,3vw,32px)}
+.sum h2{font-size:22px;line-height:1.2;margin:0 0 4px;letter-spacing:-.01em}
+.sum .lead{margin:0 0 16px;color:#4a4d55;font-size:14px}
+.sumg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:8px 36px}
+.sum h3{font-size:16px;margin:8px 0 6px;padding-bottom:6px;border-bottom:2px solid #1a1b1e}
+.sum ul{margin:0;padding-left:1.2em;font-size:15px;line-height:1.6}
+.sum li{margin:6px 0}
+.st{width:100%;border-collapse:collapse;font-size:14.5px}
+.st th,.st td{padding:6px 6px;border-bottom:1px solid #dcdfe4;text-align:left;vertical-align:top}
+.st th{font-size:13px;color:#4a4d55;font-weight:600}
+.st td.ok{color:#2e9a4e;font-weight:600}
+.st .k{display:inline-block;min-width:20px;padding:0 6px;border-radius:9px;color:#fff;font-size:12.5px;font-weight:700;text-align:center;margin-right:4px}
+.sum a{color:#2f7fd6;font-weight:600;text-decoration:none;white-space:nowrap}
+.sum a:hover,.sum a:focus-visible{text-decoration:underline}
+.hide{display:none!important}
+@media (max-width:900px){.row{grid-template-columns:minmax(0,1fr);gap:14px;max-width:680px}.plabel{margin:0}.note{position:static;margin:0 0 10px}.wires{display:none}}
+</style>
+</head>
+<body>
+<div style="background:#ffd84d;color:#141518;font-weight:700;font-size:15px;padding:9px 16px;text-align:center">샘플 화면 · 글과 학생 모두 지어낸 예시입니다. 실제 학생의 기록이 아닙니다.</div>
+<header class="top">
+  <h1 id="ttl"></h1>
+  <p class="meta" id="meta"></p>
+  <div class="chips" id="chips"></div>
+  <details class="more">
+    <summary>검토 기준과 검토 방식</summary>
+    <div class="cols">
+      <div><h3>검토 기준</h3><ul id="crit"></ul></div>
+      <div><h3>검토 방식</h3><ul id="how"></ul></div>
+    </div>
+  </details>
+</header>
+<nav class="pnav" aria-label="쪽 이동"><div class="scroll" id="pnav"></div></nav>
+<main class="desk" id="desk"></main>
+<script>
+{
+/* ==== 데이터 (build_page.py가 채움) ==== */
+const D={"title": "2학년 3반 생기부 검토 (가짜 학생 시험본)", "meta": "예시_가린생기부_3반_가짜학생.pdf · 행동특성 및 종합의견 6명 · 2026학년도 기준 · 2026년 12월 21일", "lead": "6명 모두 행특에 '자기 주도적으로 학습 계획을 세우고 꾸준히 실천하는 태도가 돋보임.'이 6번씩 들어 있어 이것부터 정리해야 해요. 그 밖에 고칠 문장 2곳(3번 과거형·되풀이, 4번 주어 호응)과, 대회 여부·외부 단체·본문 속 이름처럼 선생님 확인이 필요한 곳 5곳이 있어요.", "pdf": "2학년3반_생기부검토.pdf", "W": 595.9199829101562, "H": 842.8800048828125, "imgW": 1191, "imgH": 1685, "pages": ["인적·학적사항", "행동특성 및 종합의견 1~5번", "행동특성 및 종합의견 6번"], "notes": [{"n": "1", "c": "sent", "p": 2, "kind": "문장", "a": [[2, 443.1, 145.2, 541.2, 159.2], [2, 148.6, 163.2, 395.9, 177.2]], "t": "같은 문장 6번 반복", "who": "3반 1번 · 행동특성 및 종합의견", "b": "같은 문장이 모두 6번 나와요. 글 대부분이 이 문장의 반복이라 학생 모습은 첫 문장에만 남아 있어요.", "f": "한 번만 남기고 다섯 번은 지움 → '학급 회의에서 친구들의 의견을 경청하고 합리적인 해결책을 제시함. 자기 주도적으로 학습 계획을 세우고 꾸준히 실천하는 태도가 돋보임.' 줄어든 분량은 실제로 관찰한 모습으로 채움.", "basis": "공10(학교 방침) · 2쪽"}, {"n": "2", "c": "chk", "p": 2, "kind": "기재 금지", "a": [[2, 381.2, 259.9, 428.4, 273.9]], "t": "본문 속 학생 이름", "who": "3반 2번 · 행동특성 및 종합의견", "b": "가린 자리로 보아 본문에 학생 이름이 들어가 있어요. 요령에 금지 규정은 없지만 금지어 자료는 이름을 쓰지 않기를 권해요.", "f": "이름을 빼고 '어려움을 겪는 친구를 지원하는 일에 앞장서며, 늘 밝은 얼굴로 학급 분위기를 이끔.'으로 쓸지 정함.", "basis": "공5 · 금지어 자료 4, 요령 19쪽 · 2쪽"}, {"n": "3", "c": "chk", "p": 2, "kind": "기재 금지", "a": [[2, 213.2, 277.9, 449.5, 291.9]], "t": "외부 단체 관여 활동", "who": "3반 2번 · 행동특성 및 종합의견", "b": "외부 단체가 관여한 활동으로 읽혀요. 학교교육계획 안의 활동인지, 외부 단체가 주최한 활동인지 확인이 필요해요.", "f": "학교 계획 안의 활동이면 단체 언급을 빼고 '캠페인을 기획함.'처럼 씀. 외부 단체가 주최한 활동이면 문장을 지움.", "basis": "공3·공2 · 요령 18·19·116쪽, 금지어 자료 1·2 · 2쪽"}, {"n": "4", "c": "sent", "p": 2, "kind": "문장", "a": [[2, 395.6, 295.9, 541.2, 309.9], [2, 148.6, 313.9, 345.1, 327.9]], "t": "같은 문장 6번 반복", "who": "3반 2번 · 행동특성 및 종합의견", "b": "같은 문장이 모두 6번 나와요. 앞의 친구 지원·캠페인 이야기보다 반복 문장이 훨씬 길어 글의 중심이 흐려져요.", "f": "한 번만 남기고 다섯 번은 지움. 앞의 두 문장 뒤에 한 번만 이어 쓰고, 줄어든 분량은 실제로 관찰한 모습으로 채움.", "basis": "공10(학교 방침) · 2쪽"}, {"n": "5", "c": "chk", "p": 2, "kind": "기재 금지", "a": [[2, 148.6, 392.7, 462.2, 406.7]], "t": "발표회 성격·학교·교사 이름", "who": "3반 3번 · 행동특성 및 종합의견", "b": "발표회가 시상이 있는 대회였다면 '발표회'로 써도 기재할 수 없고, [선생님]이 학교에 온 외부 강사라면 지도 사실도 빼야 해요. 교내 행사·교내 교사라도 학교 이름과 교사 이름은 빼는 편이 좋아요.", "f": "대회가 아니면 '과학 탐구 발표회에서 실험 보고서를 완성함.'처럼 학교·교사 이름을 뺌. 시상이 있는 대회였다면 이 문장을 지움.", "basis": "공1·공4·공5 · 요령 18~19쪽, 금지어 자료 3·4 · 2쪽"}, {"n": "6", "c": "sent", "p": 2, "kind": "문장", "a": [[2, 187.8, 410.7, 333.3, 424.7]], "t": "과거형·같은 뜻 되풀이", "who": "3반 3번 · 행동특성 및 종합의견", "b": "'작성했으며'가 과거형이고, 바로 앞의 '실험 보고서를 완성함'과 같은 이야기를 다시 하고 있어요.", "f": "이 문장을 지우고 앞 문장에 합쳐 '…실험 보고서를 성실하게 완성함.'으로 씀.", "basis": "공9·공10(학교 방침), 공12 · 2쪽"}, {"n": "7", "c": "sent", "p": 2, "kind": "문장", "a": [[2, 286.2, 428.7, 541.2, 442.7], [2, 148.6, 446.7, 239.0, 460.7]], "t": "같은 문장 6번 반복", "who": "3반 3번 · 행동특성 및 종합의견", "b": "같은 문장이 모두 6번 나와요. 보고서 이야기 뒤로 글의 대부분이 이 문장의 반복이에요.", "f": "한 번만 남기고 다섯 번은 지움. 보고서 두 문장을 합친 뒤 한 번만 이어 쓰고, 줄어든 분량은 실제로 관찰한 모습으로 채움.", "basis": "공10(학교 방침) · 2쪽"}, {"n": "8", "c": "sent", "p": 2, "kind": "문장", "a": [[2, 148.6, 525.4, 536.8, 539.4]], "t": "주어 어긋남·학생 이름", "who": "3반 4번 · 행동특성 및 종합의견", "b": "앞은 학생이 '감상하고', 뒤는 '감상문이 실림'으로 주어가 바뀌어 어색해요. 가운데 들어간 학생 이름도 빼는 편이 좋아요.", "f": "푸른 하늘을 주제로 한 시를 감상하고 쓴 감상문이 학급 문집에 실림.", "basis": "공12 · 공5(금지어 자료 4) · 2쪽"}, {"n": "9", "c": "sent", "p": 2, "kind": "문장", "a": [[2, 490.7, 543.4, 541.2, 557.4], [2, 148.6, 561.4, 443.5, 575.4]], "t": "같은 문장 6번 반복", "who": "3반 4번 · 행동특성 및 종합의견", "b": "같은 문장이 모두 6번 나와요. 반복을 빼면 감상문 이야기 한 문장만 남아요.", "f": "한 번만 남기고 다섯 번은 지움 → '푸른 하늘을 주제로 한 시를 감상하고 쓴 감상문이 학급 문집에 실림. 자기 주도적으로 학습 계획을 세우고 꾸준히 실천하는 태도가 돋보임.' 줄어든 분량은 실제로 관찰한 모습으로 채움.", "basis": "공10(학교 방침) · 2쪽"}, {"n": "10", "c": "chk", "p": 2, "kind": "기재 금지", "a": [[2, 359.1, 658.2, 457.2, 672.2]], "t": "본문 속 학생 이름", "who": "3반 5번 · 행동특성 및 종합의견", "b": "가린 자리로 보아 본문에 학생 이름이 들어가 있어요. 요령에 금지 규정은 없지만 금지어 자료는 이름을 쓰지 않기를 권해요.", "f": "이름을 빼고 '맡은 역할을 끝까지 책임짐.'으로 쓸지 정함.", "basis": "공5 · 금지어 자료 4, 요령 19쪽 · 2쪽"}, {"n": "11", "c": "sent", "p": 2, "kind": "문장", "a": [[2, 479.6, 676.2, 541.2, 690.2], [2, 148.6, 694.2, 432.4, 708.2]], "t": "같은 문장 6번 반복", "who": "3반 5번 · 행동특성 및 종합의견", "b": "같은 문장이 모두 6번 나와요. 앞의 배려·책임 두 문장보다 반복 문장이 훨씬 길어요.", "f": "한 번만 남기고 다섯 번은 지움. 앞의 두 문장 뒤에 한 번만 이어 쓰고, 줄어든 분량은 실제로 관찰한 모습으로 채움.", "basis": "공10(학교 방침) · 2쪽"}, {"n": "12", "c": "chk", "p": 3, "kind": "기재 금지", "a": [[3, 148.6, 58.2, 319.6, 72.2]], "t": "체육 대회 성격·다른 학생 이름", "who": "3반 6번 · 행동특성 및 종합의견", "b": "학교 계획에 따른 체육 행사면 쓸 수 있지만, 시상이 있는 교내 대회로 운영됐다면 참여 사실도 쓸 수 없어요. 다른 학생(3반 1번) 이름도 들어가 있어요.", "f": "학교 행사면 '체육 대회에서 친구와 함께 계주에 참여함.'처럼 다른 학생 이름만 뺌. 시상이 있는 대회였다면 문장을 지움.", "basis": "공1·공5 · 요령 18~19쪽, 금지어 자료 4 · 3쪽"}, {"n": "13", "c": "sent", "p": 3, "kind": "문장", "a": [[3, 344.8, 76.2, 541.2, 90.2], [3, 148.6, 94.2, 297.5, 108.2]], "t": "같은 문장 6번 반복", "who": "3반 6번 · 행동특성 및 종합의견", "b": "같은 문장이 모두 6번 나와요. 반복을 빼면 계주에 참여했다는 사실 한 줄만 남아 학생 모습이 거의 드러나지 않아요.", "f": "한 번만 남기고 다섯 번은 지움. 계주에서 맡은 역할이나 친구와 협력한 모습 등 실제로 관찰한 내용으로 분량을 채움.", "basis": "공10(학교 방침), 공12 · 3쪽"}], "students": [{"label": "3반 1번", "section": "행동특성 및 종합의견", "ns": ["1"]}, {"label": "3반 2번", "section": "행동특성 및 종합의견", "ns": ["2", "3", "4"]}, {"label": "3반 3번", "section": "행동특성 및 종합의견", "ns": ["5", "6", "7"]}, {"label": "3반 4번", "section": "행동특성 및 종합의견", "ns": ["8", "9"]}, {"label": "3반 5번", "section": "행동특성 및 종합의견", "ns": ["10", "11"]}, {"label": "3반 6번", "section": "행동특성 및 종합의견", "ns": ["12", "13"]}], "classNotes": ["6명 모두 '자기 주도적으로 학습 계획을 세우고 꾸준히 실천하는 태도가 돋보임.'이 각각 6번씩 들어 있어요. 학생마다 한 번만 남기더라도 반 전체가 같은 문장이면 개인 특성이 드러나지 않으니, 학생별로 다르게 쓸 수 있는지 봐 주세요.", "반복을 정리하면 학생마다 앞부분 1~2문장만 남아 글이 짧아져요(특히 4번·6번). 분량을 채울 때는 선생님이 실제로 관찰한 모습만 넣어 주세요.", "본문에 사람 이름이 들어간 자리가 있어요(2·4·5번은 학생 본인, 6번은 다른 학생, 3번은 교사 이름과 학교 이름). 요령에 금지 규정은 없지만 금지어 자료가 빼기를 권하니, 반 전체를 한 번에 정리하면 편해요.", "글자 수는 6명 모두 300자(900바이트) 이내예요(629~762바이트). 가린 자리를 실제 이름으로 바꿔도 넘지 않아요.", "끝맺음(명사형 어미), 특수문자·영문, 학기 표기, 부정적 내용·과장 표현에서는 문제를 찾지 못했어요.", "이번 PDF에는 행동특성 및 종합의견만 있어 출결, 자율·자치(학기별 학급 회장·부회장 누락 포함), 동아리, 진로, 봉사, 교과 세특, 독서는 점검하지 못했어요."], "requests": [{"what": "'과학 탐구 발표회'(3번)와 '체육 대회'(6번)의 운영 계획 — 학교교육계획 안의 행사인지, 시상이 있는 대회인지만 표시된 것", "why": "시상이 있는 대회라면 '발표회'·'행사'로 바꿔 써도 기재할 수 없어 문장을 지워야 하기 때문이에요."}, {"what": "2번 학생 '캠페인' 활동의 계획서 또는 주관 부서", "why": "학교교육계획 안의 활동인지, 외부 단체가 주최한 활동인지에 따라 문장을 고칠지 지울지가 달라져요."}], "criteria": ["2026 학교생활기록부 기재요령(중학교)과 2026 주요 개정 내용", "금지어 확인 및 대체 표현 자료(기관·상호·사람 이름, 영문 표기 등)", "학교 2026 중점 확인 사항과 2학기 점검 달력", "학교 문장 방침: 명사형 어미·현재형으로 통일, 같은 뜻 되풀이 지양", "가린 표시(3반 ○번, [학교], [선생님] 등)와 그 뒤 조사, 줄바꿈 자리 띄어쓰기는 오류로 보지 않음"], "how": ["지침 검토자: 대회·기관·외부 활동·사람 이름 등 기재 금지 여부를 봄", "흐름·일관성 검토자: 한 학생 글 안의 되풀이, 반 전체 공통 문장, 항목끼리 어긋남을 봄", "문장 검토자: 맞춤법·띄어쓰기·끝맺음·현재형·주어와 서술어 호응을 봄", "숫자·형식 검토자: 글자 수(바이트)와 숫자·형식을 직접 다시 계산함", "최종 판정자: 네 검토자의 지적 19건을 원문·점검표와 다시 대조해 같은 구절에 대한 지적은 합치고, 확정하기 어려운 것은 '확인 필요'로 두어 13건으로 정리함"]};
+/* ==== 데이터 끝 ==== */
+const N=D.notes,W=D.W,H=D.H;
+const CAT={ban:"기재 금지",num:"숫자",spell:"맞춤법",sent:"문장",chk:"확인 필요"};
+const COL={ban:"#d93a4a",num:"#e07b00",spell:"#b89000",sent:"#2e9a4e",chk:"#2f7fd6"};
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
+const pct=(v,t)=>(v/t*100).toFixed(3)+"%";
+const on={ban:true,num:true,spell:true,sent:true,chk:true};
+document.title=D.title;
+document.getElementById("ttl").textContent=D.title;
+document.getElementById("meta").textContent=D.meta;
+document.getElementById("crit").innerHTML=D.criteria.map(a=>`<li>${esc(a)}</li>`).join("");
+document.getElementById("how").innerHTML=D.how.map(a=>`<li>${esc(a)}</li>`).join("");
+const count=c=>N.filter(x=>x.c===c).length;
+document.getElementById("chips").innerHTML=Object.keys(CAT).filter(c=>count(c)).map(c=>`<button class="chip" type="button" data-c="${c}" aria-pressed="true"><i style="background:var(--${c})"></i>${CAT[c]}<span>${count(c)}</span></button>`).join("");
+document.getElementById("pnav").innerHTML=`<a href="#summary">학생별 요약</a>`+D.pages.map((t,i)=>{const k=N.filter(x=>x.p===i+1).length;return `<a href="#p${i+1}">${i+1}쪽 ${esc(t)}${k?`<b>${k}</b>`:""}</a>`}).join("");
+const desk=document.getElementById("desk");
+const link=x=>`<a href="#n${x.n}"><span class="k" style="background:${COL[x.c]}">${esc(x.n)}</span></a>`;
+const rowsHtml=D.students.map(s=>{
+  const mine=N.filter(x=>s.ns.includes(x.n));
+  const fix=mine.filter(x=>x.c!=="chk").length,chk=mine.length-fix;
+  const res=mine.length?`고칠 곳 ${fix}건 · 확인 필요 ${chk}건`:"문제 없음";
+  return `<tr><td>${esc(s.label)}</td><td>${esc(s.section)}</td><td class="${mine.length?"":"ok"}">${res}</td><td>${mine.map(link).join("")}</td></tr>`;
+}).join("");
+const SUM=`<section class="sumrow" id="summary"><div class="sum"><h2>학생별 요약</h2><p class="lead">${esc(D.lead)}</p>
+<table class="st"><thead><tr><th>학생</th><th>항목</th><th>결과</th><th>메모</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+<div class="sumg">${D.classNotes.length?`<div><h3>반 전체 확인 사항</h3><ul>${D.classNotes.map(c=>`<li>${esc(c)}</li>`).join("")}</ul></div>`:""}${D.requests.length?`<div><h3>있으면 더 정확해지는 자료</h3><ul>${D.requests.map(r=>`<li><b>${esc(r.what)}</b><br>${esc(r.why)}</li>`).join("")}</ul></div>`:""}</div></div></section>`;
+desk.innerHTML=SUM+D.pages.map((t,i)=>{
+  const p=i+1;let marks="";
+  N.forEach(x=>x.a.forEach((a,j)=>{
+    if(a[0]!==p)return;
+    const [,x0,y0,x1,y1]=a;
+    marks+=`<div class="hl ${x.c}" data-n="${x.n}" data-c="${x.c}" style="left:${pct(x0,W)};top:${pct(y0,H)};width:${pct(x1-x0,W)};height:${pct(y1-y0,H)}"></div>`;
+    if(j===0)marks+=`<div class="bd ${x.c}" data-n="${x.n}" data-c="${x.c}" style="left:${pct(x1,W)};top:${pct(y0,H)}">${esc(x.n)}</div>`;
+  }));
+  const notes=N.filter(x=>x.p===p).map(x=>`<article class="note ${x.c}" id="n${x.n}" data-n="${x.n}" data-c="${x.c}">
+<div class="nh" data-n="${x.n}"><span class="bd ${x.c}">${esc(x.n)}</span><b>${esc(x.t)}</b><em>${x.c==="chk"?"확인 필요":"고칠 곳"} · ${esc(x.kind)}</em></div>
+<p class="who">${esc(x.who)}</p><p>${esc(x.b)}</p>${x.f?`<div class="fix"><b>${x.c==="chk"?"확인할 것":"고친 문장"}</b>${esc(x.f)}</div>`:""}${x.basis?`<div class="basis">근거: ${esc(x.basis)}</div>`:""}</article>`).join("");
+  return `<section class="row" id="p${p}"><div class="plabel">${p}쪽<span>${esc(t)}</span></div>
+<div class="pg"><img src="p${p}.png" alt="${p}쪽 ${esc(t)} 원본 쪽 이미지" width="${D.imgW}" height="${D.imgH}">${marks}</div>
+<div class="mg">${notes}</div><svg class="wires" aria-hidden="true"></svg></section>`;
+}).join("");
+const wide=()=>window.matchMedia("(min-width:901px)").matches;
+function layoutRow(row){
+  const pg=row.querySelector(".pg"),mg=row.querySelector(".mg"),svg=row.querySelector(".wires");
+  const notes=[...mg.querySelectorAll(".note")].filter(n=>!n.classList.contains("hide"));
+  if(!wide()){notes.forEach(n=>n.style.top="");mg.style.minHeight="";svg.innerHTML="";return;}
+  const want=notes.map(n=>{const h=pg.querySelector(`.hl[data-n="${n.dataset.n}"]`);return {n,y:h?h.offsetTop-10:0}}).sort((a,b)=>a.y-b.y);
+  let last=0;
+  want.forEach(o=>{const t=Math.max(o.y,last);o.n.style.top=t+"px";last=t+o.n.offsetHeight+12;});
+  mg.style.minHeight=Math.max(pg.clientHeight,last)+"px";
+  const rb=row.getBoundingClientRect(),pb=pg.getBoundingClientRect(),mb=mg.getBoundingClientRect();
+  const gx=pb.right-rb.left+10;let s="";
+  notes.forEach(n=>{
+    const nb=n.getBoundingClientRect(),ny=nb.top-rb.top+20,nx=mb.left-rb.left;
+    const h=pg.querySelector(`.hl[data-n="${n.dataset.n}"]`);if(!h)return;
+    const hb=h.getBoundingClientRect(),hx=hb.right-rb.left,hy=hb.top-rb.top+hb.height/2;
+    s+=`<path d="M${hx.toFixed(1)} ${hy.toFixed(1)} H${gx.toFixed(1)} L${(nx-4).toFixed(1)} ${ny.toFixed(1)}" fill="none" stroke="${COL[n.dataset.c]}" stroke-width="1.6" opacity=".9"/><circle cx="${(nx-4).toFixed(1)}" cy="${ny.toFixed(1)}" r="3" fill="${COL[n.dataset.c]}"/>`;
+  });
+  svg.innerHTML=s;
+}
+const rows=[...desk.querySelectorAll(".row")];
+const layoutAll=()=>rows.forEach(layoutRow);
+const ro=new ResizeObserver(()=>layoutAll());
+rows.forEach(r=>ro.observe(r.querySelector(".pg")));
+desk.querySelectorAll("img").forEach(im=>im.addEventListener("load",()=>layoutAll()));
+window.addEventListener("resize",layoutAll);
+function flash(n,toNote){
+  document.querySelectorAll(`.hl[data-n="${n}"],.note[data-n="${n}"]`).forEach(e=>{e.classList.remove("flash");void e.offsetWidth;e.classList.add("flash");setTimeout(()=>e.classList.remove("flash"),1400);});
+  const target=toNote?document.getElementById("n"+n):document.querySelector(`.hl[data-n="${n}"]`);
+  if(target)target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"});
+}
+desk.addEventListener("click",e=>{
+  const l=e.target.closest('.sum a[href^="#n"]');
+  if(l){e.preventDefault();flash(l.getAttribute("href").slice(2),true);return;}
+  const m=e.target.closest(".hl,.pg .bd");
+  if(m){flash(m.dataset.n,true);return;}
+  const h=e.target.closest(".nh");
+  if(h)flash(h.dataset.n,false);
+});
+document.getElementById("chips").addEventListener("click",e=>{
+  const b=e.target.closest(".chip");if(!b)return;
+  const c=b.dataset.c;on[c]=!on[c];b.setAttribute("aria-pressed",String(on[c]));
+  document.querySelectorAll(`[data-c="${c}"]`).forEach(el=>{if(!el.classList.contains("chip"))el.classList.toggle("hide",!on[c]);});
+  layoutAll();
+});
+layoutAll();
+}
+</script>
+</body>
+</html>
